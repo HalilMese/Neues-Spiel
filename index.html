@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>HIM CyberStrike Infinity</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+overflow:hidden;
+background:black;
+font-family:Arial;
+}
+
+canvas{
+display:block;
+}
+
+#loading{
+position:fixed;
+inset:0;
+background:black;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+z-index:999;
+color:#14ff72;
+}
+
+#loading h1{
+font-size:68px;
+text-shadow:0 0 30px #14ff72;
+margin-bottom:20px;
+}
+
+#bar{
+width:320px;
+height:20px;
+border:1px solid #14ff72;
+border-radius:20px;
+overflow:hidden;
+}
+
+#progress{
+height:100%;
+width:0%;
+background:#14ff72;
+}
+
+#hud{
+position:fixed;
+top:15px;
+left:15px;
+z-index:50;
+padding:18px 24px;
+background:rgba(0,0,0,0.45);
+backdrop-filter:blur(12px);
+border-radius:18px;
+border:1px solid #14ff72;
+color:#14ff72;
+}
+
+#hud h2{
+margin-bottom:10px;
+}
+
+#crosshair{
+position:fixed;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+color:white;
+font-size:30px;
+z-index:40;
+}
+
+#controls{
+position:fixed;
+bottom:20px;
+left:20px;
+right:20px;
+display:flex;
+justify-content:space-between;
+z-index:60;
+}
+
+.btn{
+width:95px;
+height:95px;
+border-radius:50%;
+border:2px solid #14ff72;
+background:rgba(20,255,114,0.15);
+color:white;
+font-size:18px;
+backdrop-filter:blur(10px);
+}
+
+#topMessage{
+position:fixed;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+color:white;
+z-index:80;
+font-size:18px;
+background:rgba(0,0,0,0.45);
+padding:12px 22px;
+border-radius:12px;
+border:1px solid #14b8ff;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="loading">
+<h1>CYBERSTRIKE INFINITY</h1>
+<p style="margin-bottom:20px">LOADING ASSETS...</p>
+<div id="bar"><div id="progress"></div></div>
+</div>
+
+<div id="topMessage">
+MISSION: SURVIVE THE CYBER CITY
+</div>
+
+<div id="hud">
+<h2>HIM OPS</h2>
+<p id="kills">Kills: 0</p>
+<p id="ammo">Ammo: 60</p>
+<p id="health">Health: 100</p>
+<p id="wave">Wave: 1</p>
+</div>
+
+<div id="crosshair">+</div>
+
+<div id="controls">
+<button class="btn" id="left">◀</button>
+<button class="btn" id="shoot">FIRE</button>
+<button class="btn" id="right">▶</button>
+</div>
+
+<script type="module">
+
+import * as THREE from
+'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+let load = 0;
+
+const progress =
+document.getElementById("progress");
+
+const loader = setInterval(()=>{
+
+load += 2;
+
+progress.style.width =
+load + "%";
+
+if(load >= 100){
+
+clearInterval(loader);
+
+document.getElementById(
+"loading"
+).style.display="none";
+
+}
+
+},50);
+
+const scene =
+new THREE.Scene();
+
+scene.fog =
+new THREE.Fog(0x000000,20,300);
+
+const camera =
+new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,
+1000
+);
+
+const renderer =
+new THREE.WebGLRenderer({
+antialias:true
+});
+
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
+
+renderer.shadowMap.enabled = true;
+
+document.body.appendChild(
+renderer.domElement
+);
+
+renderer.domElement.style.position="fixed";
+renderer.domElement.style.top="0";
+
+const ambient =
+new THREE.AmbientLight(
+0xffffff,
+0.6
+);
+
+scene.add(ambient);
+
+const neon =
+new THREE.DirectionalLight(
+0x14ff72,
+2
+);
+
+neon.position.set(30,50,10);
+
+scene.add(neon);
+
+const sky =
+new THREE.Mesh(
+
+new THREE.SphereGeometry(600,32,32),
+
+new THREE.MeshBasicMaterial({
+color:0x050816,
+side:THREE.BackSide
+})
+
+);
+
+scene.add(sky);
+
+const ground =
+new THREE.Mesh(
+
+new THREE.PlaneGeometry(800,800),
+
+new THREE.MeshStandardMaterial({
+color:0x050816
+})
+
+);
+
+ground.rotation.x = -Math.PI/2;
+
+scene.add(ground);
+
+const grid =
+new THREE.GridHelper(
+800,
+220,
+0x14ff72,
+0x0b1c3d
+);
+
+scene.add(grid);
+
+camera.position.set(0,2,12);
+
+const weapon =
+new THREE.Mesh(
+
+new THREE.BoxGeometry(0.5,0.3,1.8),
+
+new THREE.MeshStandardMaterial({
+color:0x14ff72,
+emissive:0x14ff72,
+emissiveIntensity:0.5
+})
+
+);
+
+weapon.position.set(0.5,-0.45,-1);
+
+camera.add(weapon);
+
+scene.add(camera);
+
+for(let i=0;i<180;i++){
+
+const building =
+new THREE.Mesh(
+
+new THREE.BoxGeometry(
+Math.random()*12+6,
+Math.random()*90+10,
+Math.random()*12+6
+),
+
+new THREE.MeshStandardMaterial({
+color:0x0b1c3d
+})
+
+);
+
+building.position.set(
+(Math.random()-0.5)*700,
+building.geometry.parameters.height/2,
+(Math.random()-0.5)*700
+);
+
+scene.add(building);
+
+}
+
+for(let i=0;i<200;i++){
+
+const lightPole =
+new THREE.Mesh(
+
+new THREE.CylinderGeometry(0.1,0.1,10),
+
+new THREE.MeshStandardMaterial({
+color:0x555555
+})
+
+);
+
+lightPole.position.set(
+(Math.random()-0.5)*700,
+5,
+(Math.random()-0.5)*700
+);
+
+scene.add(lightPole);
+
+const bulb =
+new THREE.Mesh(
+
+new THREE.SphereGeometry(0.5),
+
+new THREE.MeshBasicMaterial({
+color:0x14ff72
+})
+
+);
+
+bulb.position.y = 5;
+
+lightPole.add(bulb);
+
+}
+
+const rain = [];
+
+for(let i=0;i<2500;i++){
+
+const drop =
+new THREE.Mesh(
+
+new THREE.BoxGeometry(0.03,0.8,0.03),
+
+new THREE.MeshBasicMaterial({
+color:0x14b8ff
+})
+
+);
+
+drop.position.set(
+(Math.random()-0.5)*700,
+Math.random()*150,
+(Math.random()-0.5)*700
+);
+
+scene.add(drop);
+
+rain.push(drop);
+
+}
+
+const enemies = [];
+
+function spawnEnemy(){
+
+const enemy =
+new THREE.Mesh(
+
+new THREE.BoxGeometry(1.3,2.3,1.3),
+
+new THREE.MeshStandardMaterial({
+color:0xff0033
+})
+
+);
+
+enemy.position.set(
+(Math.random()-0.5)*160,
+1,
+(Math.random()-0.5)*160
+);
+
+enemy.userData.speed =
+Math.random()*0.03+0.01;
+
+scene.add(enemy);
+
+enemies.push(enemy);
+
+}
+
+for(let i=0;i<50;i++){
+spawnEnemy();
+}
+
+const bullets = [];
+
+let kills = 0;
+let ammo = 60;
+let health = 100;
+let wave = 1;
+
+function updateHUD(){
+
+document.getElementById(
+"kills"
+).innerText =
+"Kills: " + kills;
+
+document.getElementById(
+"ammo"
+).innerText =
+"Ammo: " + ammo;
+
+document.getElementById(
+"health"
+).innerText =
+"Health: " + health;
+
+document.getElementById(
+"wave"
+).innerText =
+"Wave: " + wave;
+
+}
+
+function shoot(){
+
+if(ammo <= 0){
+
+ammo = 60;
+
+}
+
+ammo--;
+
+weapon.position.z = -0.7;
+
+setTimeout(()=>{
+weapon.position.z = -1;
+},50);
+
+const flash =
+new THREE.PointLight(
+0x14ff72,
+7,
+10
+);
+
+flash.position.copy(camera.position);
+
+scene.add(flash);
+
+setTimeout(()=>{
+scene.remove(flash);
+},40);
+
+const bullet =
+new THREE.Mesh(
+
+new THREE.SphereGeometry(0.12),
+
+new THREE.MeshBasicMaterial({
+color:0x14b8ff
+})
+
+);
+
+bullet.position.copy(camera.position);
+
+bullet.velocity =
+new THREE.Vector3(0,0,-3)
+.applyQuaternion(camera.quaternion);
+
+scene.add(bullet);
+
+bullets.push(bullet);
+
+updateHUD();
+
+}
+
+document.getElementById(
+"shoot"
+).addEventListener(
+"click",
+shoot
+);
+
+document.body.addEventListener(
+"click",
+shoot
+);
+
+let left = false;
+let right = false;
+
+document.getElementById(
+"left"
+).addEventListener(
+"touchstart",
+()=> left = true
+);
+
+document.getElementById(
+"left"
+).addEventListener(
+"touchend",
+()=> left = false
+);
+
+document.getElementById(
+"right"
+).addEventListener(
+"touchstart",
+()=> right = true
+);
+
+document.getElementById(
+"right"
+).addEventListener(
+"touchend",
+()=> right = false
+);
+
+function animate(){
+
+requestAnimationFrame(
+animate
+);
+
+if(left){
+camera.rotation.y += 0.03;
+}
+
+if(right){
+camera.rotation.y -= 0.03;
+}
+
+rain.forEach(drop=>{
+
+drop.position.y -= 1.8;
+
+if(drop.position.y < 0){
+
+drop.position.y = 150;
+
+}
+
+});
+
+enemies.forEach(enemy=>{
+
+enemy.lookAt(camera.position);
+
+enemy.position.x +=
+(camera.position.x - enemy.position.x)
+* enemy.userData.speed;
+
+enemy.position.z +=
+(camera.position.z - enemy.position.z)
+* enemy.userData.speed;
+
+if(enemy.position.distanceTo(
+camera.position
+) < 2){
+
+health -= 0.05;
+
+if(health <= 0){
+
+document.getElementById(
+"topMessage"
+).innerText =
+"SYSTEM FAILURE";
+
+health = 100;
+kills = 0;
+
+}
+
+updateHUD();
+
+}
+
+});
+
+bullets.forEach((bullet,bIndex)=>{
+
+bullet.position.add(
+bullet.velocity
+);
+
+enemies.forEach((enemy,eIndex)=>{
+
+if(
+bullet.position.distanceTo(
+enemy.position
+) < 1.5
+){
+
+scene.remove(enemy);
+
+enemies.splice(eIndex,1);
+
+scene.remove(bullet);
+
+bullets.splice(bIndex,1);
+
+kills++;
+
+if(kills % 20 === 0){
+
+wave++;
+
+for(let i=0;i<10;i++){
+spawnEnemy();
+}
+
+}
+
+spawnEnemy();
+
+updateHUD();
+
+}
+
+});
+
+});
+
+renderer.render(
+scene,
+camera
+);
+
+}
+
+animate();
+
+window.addEventListener(
+"resize",
+()=>{
+
+camera.aspect =
+window.innerWidth/window.innerHeight;
+
+camera.updateProjectionMatrix();
+
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
+
+});
+
+</script>
+
+</body>
+</html>
